@@ -12,6 +12,7 @@ import holidayRoutes from './holidayRoutes.js';
 import ticketRoutes from './ticketRoutes.js';
 import analyticsRoutes from './analyticsRoutes.js';
 import policyRoutes from './policyRoutes.js';
+import payrollRoutes from './payrollRoutes.js';
 
 const router = Router();
 
@@ -27,5 +28,6 @@ router.use('/holidays', holidayRoutes); // Public-holiday calendar.
 router.use('/tickets', ticketRoutes); // Helpdesk.
 router.use('/analytics', analyticsRoutes); // Attrition / flight-risk.
 router.use('/policies', policyRoutes); // Policy assistant.
+router.use('/payroll', payrollRoutes); // Payroll runs + payslips.
 
 export default router;

@@ -13,3 +13,5 @@ export { Ticket } from './Ticket.js';
 export { PolicyDoc } from './PolicyDoc.js';
 export { Counter } from './Counter.js';
 export { Holiday } from './Holiday.js';
+export { PayrollRun } from './PayrollRun.js';
+export { Payslip } from './Payslip.js';

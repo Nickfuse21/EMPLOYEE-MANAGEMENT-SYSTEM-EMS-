@@ -29,6 +29,9 @@ export const AUDIT_ACTIONS = Object.freeze({
   MANAGER_CHANGED: 'employee.manager_changed',
   LEAVE_REQUESTED: 'leave.requested',
   LEAVE_DECISION: 'leave.decision',
+  PAYROLL_PREPARED: 'payroll.prepared',
+  PAYROLL_FINALIZED: 'payroll.finalized',
+  PAYROLL_DISCARDED: 'payroll.discarded',
 });
 
 const auditLogSchema = new Schema(

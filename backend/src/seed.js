@@ -18,6 +18,10 @@ import { Counter } from './models/Counter.js';
 import { countWorkingDays } from './services/leaveCalendarService.js';
 import { Ticket } from './models/Ticket.js';
 import { PolicyDoc } from './models/PolicyDoc.js';
+import { PayrollRun } from './models/PayrollRun.js';
+import { Payslip } from './models/Payslip.js';
+import { computePayroll } from './services/payrollService.js';
+import { PAYROLL_POLICY } from './config/payroll.js';
 import { env } from './config/env.js';
 import { ROLES, ROLE_VALUES } from './utils/roles.js';
 
@@ -37,6 +41,8 @@ async function seed() {
     PolicyDoc.deleteMany({}),
     Holiday.deleteMany({}),
     Counter.deleteMany({}),
+    PayrollRun.deleteMany({}),
+    Payslip.deleteMany({}),
   ]);
 
   // NOTE: create documents individually so the pre-save hooks (password hash +
@@ -52,6 +58,7 @@ async function seed() {
     designation: 'Chief Executive Officer',
     phone: '+1 555 0100',
     salary: 250000,
+    joiningDate: new Date('2018-01-08'),
     status: 'active',
   });
 
@@ -65,6 +72,7 @@ async function seed() {
     designation: 'HR Manager',
     phone: '+1 555 0101',
     salary: 120000,
+    joiningDate: new Date('2020-06-15'),
     reportingManager: admin._id,
     status: 'active',
   });
@@ -79,6 +87,7 @@ async function seed() {
     designation: 'Engineering Manager',
     phone: '+1 555 0102',
     salary: 160000,
+    joiningDate: new Date('2019-01-14'),
     reportingManager: admin._id,
     status: 'active',
   });
@@ -121,6 +130,7 @@ async function seed() {
     designation: 'Talent Recruiter',
     phone: '+1 555 0105',
     salary: 70000,
+    joiningDate: new Date('2023-04-03'),
     reportingManager: hr._id,
     status: 'active',
   });
@@ -237,9 +247,30 @@ async function seed() {
     },
   ]);
 
+  // --- Payroll ---------------------------------------------------------------
+  // One finalised month, prepared by HR and approved by the Super Admin (the
+  // four-eyes rule), so payslips are visible straight away. May is used because
+  // John's two days of unpaid leave fall in it, which shows loss of pay at work.
+  const payrollPeriod = '2026-05';
+  const payroll = await computePayroll(payrollPeriod);
+  const run = await PayrollRun.create({
+    period: payrollPeriod,
+    status: 'finalized',
+    currency: PAYROLL_POLICY.currency,
+    workingDays: payroll.workingDays,
+    headcount: payroll.payslips.length,
+    totals: payroll.totals,
+    skipped: payroll.skipped,
+    policy: JSON.parse(JSON.stringify(PAYROLL_POLICY)),
+    preparedBy: hr._id,
+    finalizedBy: admin._id,
+    finalizedAt: new Date(),
+  });
+  await Payslip.insertMany(payroll.payslips.map((p) => ({ ...p, run: run._id, finalized: true })));
+
   const total = await Employee.countDocuments();
   console.log(`✅ Seed complete — ${total} employees created.`);
-  console.log('   + leave requests, helpdesk tickets, and 5 handbook policies.');
+  console.log('   + leave requests, helpdesk tickets, 5 handbook policies, and a finalised May payroll.');
   console.log('\nDemo logins:');
   console.log(`  Super Admin : ${env.seedAdminEmail} / ${env.seedAdminPassword}`);
   console.log(`  HR Manager  : hr@ems.com / ${DEMO_PASSWORD}`);
