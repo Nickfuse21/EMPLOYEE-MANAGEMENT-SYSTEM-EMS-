@@ -100,3 +100,37 @@
     @apply bg-brand-gradient bg-clip-text text-transparent;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Printing a payslip                                                  */
+/* ------------------------------------------------------------------ */
+/* Print only the payslip document: hide the app chrome and everything */
+/* marked .no-print, and drop the glassy screen styling.               */
+@media print {
+  body * {
+    visibility: hidden;
+    /* Animated ancestors keep a transform, which would anchor the payslip to
+       them instead of to the page. */
+    transform: none !important;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    box-shadow: none !important;
+    border: none !important;
+    background: white !important;
+    color: black !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print,
+  .print-area .no-print {
+    display: none !important;
+  }
+}

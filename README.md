@@ -69,7 +69,7 @@ a single `docker compose up`.
 | Area | What's implemented |
 |------|--------------------|
 | 🔐 **Authentication** | JWT + bcrypt, login / logout, http-only cookie, protected routes, **revocable sessions**, password policy, account lockout & rate limiting |
-| 🧪 **Tests & CI** | 119 API tests (vitest + supertest) against an in-memory MongoDB, run on every push by GitHub Actions |
+| 🧪 **Tests & CI** | 147 API tests (vitest + supertest) against an in-memory MongoDB, run on every push by GitHub Actions |
 | 👥 **Role-Based Access** | Three roles — Super Admin, HR Manager, Employee — enforced on **both** server and client |
 | 📊 **Dashboard** | Total / Active / Inactive counts, department totals, and charts by department & role |
 | 📝 **Employee CRUD** | Create, read, update, and soft-delete employees with a full field set |
@@ -86,6 +86,7 @@ a single `docker compose up`.
 | 🌴 **Leave management** | Everyone | Leave is charged in **working days** — weekends and a maintainable **public-holiday calendar** are excluded, and the form shows the cost before you submit. Requests route to the employee's **own reporting manager** (HR can step in), overlapping dates and over-drawn balances are rejected, and pending days count against the balance so leave cannot be double-spent. Balance is **derived** from the requests themselves, so it can never drift. |
 | 🎫 **Helpdesk** | Employee ↔ HR | Employees raise IT / HR tickets with a comment thread; HR / Admin triage (assign, change status & priority). |
 | 📉 **Attrition risk** | HR / Super Admin | A **transparent, rule-based** flight-risk score (0–100) per employee — every contributing factor is shown. |
+| 💸 **Payroll** | HR / Super Admin → Everyone | Monthly payroll in a **draft → finalised** flow. Pay is charged in working days: approved **unpaid leave** and the days before a mid-month joiner's start become **loss of pay**. A run must be finalised by **someone other than the person who prepared it** (four-eyes rule), after which it is locked forever. Employees get itemised, printable **payslips**; HR exports a CSV for the bank. Money is computed in whole cents, so totals always reconcile to the cent. |
 | 📚 **Policy Assistant** | Everyone | Ask the handbook a plain-English question and get an answer **grounded in real policy text and cited**. Keyword-relevance search, role-scoped so restricted docs never leak. |
 
 > ⚙️ **How these work:** the Attrition score is a weighted rule set and the Policy
@@ -112,6 +113,9 @@ a single `docker compose up`.
 | Approve / reject leave | ✅ (any) | ✅ (any) | ✅ (own reports only) |
 | Manage the public-holiday calendar | ✅ | ✅ | ❌ |
 | Triage helpdesk tickets | ✅ | ✅ | ❌ |
+| Prepare / export payroll | ✅ | ✅ | ❌ |
+| Finalise payroll (not one you prepared) | ✅ | ✅ | ❌ |
+| View **own** finalised payslips | ✅ | ✅ | ✅ |
 | Apply for leave · raise a ticket · ask the Policy Assistant | ✅ | ✅ | ✅ |
 
 </details>
@@ -233,7 +237,7 @@ ems/
 ├── backend/                 # Express REST API
 │   ├── src/
 │   │   ├── config/          # env + database connection
-│   │   ├── models/          # Employee, AuditLog, LeaveRequest, Ticket, PolicyDoc
+│   │   ├── models/          # Employee, AuditLog, LeaveRequest, Ticket, PolicyDoc, PayrollRun, Payslip
 │   │   ├── middleware/      # auth, RBAC, validation, error handling
 │   │   ├── validators/      # express-validator rule sets
 │   │   ├── controllers/     # auth, employee, dashboard, org, audit, leave, ticket, analytics, policy
@@ -250,7 +254,7 @@ ems/
 │   │   ├── components/      # layout, UI primitives, route guards
 │   │   ├── context/         # Auth + Theme providers
 │   │   ├── hooks/           # useDebounce
-│   │   ├── pages/           # Login, Dashboard, Employees, Org, Leave, Tickets, Attrition, Policies, Audit, Profile
+│   │   ├── pages/           # Login, Dashboard, Employees, Org, Leave, Payroll, Payslips, Tickets, Attrition, Policies, Audit, Profile
 │   │   ├── lib/             # constants + formatting helpers
 │   │   └── types/           # shared TypeScript types
 │   └── Dockerfile
@@ -364,6 +368,13 @@ POST   /api/tickets/:id/comments      # reply on a ticket
 GET    /api/analytics/attrition       # HR/Admin — flight-risk report
 GET    /api/policies                  # handbook (role-scoped)
 POST   /api/policies/ask              # ask the Policy Assistant
+POST   /api/payroll/runs              # HR/Admin — prepare (or recompute) a month's draft
+GET    /api/payroll/runs              # HR/Admin — payroll history
+GET    /api/payroll/runs/:id          # HR/Admin — run + payslips
+POST   /api/payroll/runs/:id/finalize # HR/Admin — lock it (four-eyes)
+GET    /api/payroll/runs/:id/export   # HR/Admin — CSV for the bank
+DELETE /api/payroll/runs/:id          # HR/Admin — discard a draft
+GET    /api/payroll/payslips/mine     # my finalised payslips
 ```
 
 </details>
@@ -418,7 +429,7 @@ npm run test:watch    # watch mode
 npm run test:coverage # with coverage
 ```
 
-**119 tests** run against a real MongoDB started in-memory for the run
+**147 tests** run against a real MongoDB started in-memory for the run
 (`mongodb-memory-server`) — no mocked database, no manual setup, and each test
 file gets its own isolated database.
 
@@ -427,6 +438,7 @@ file gets its own isolated database.
 | `auth.test.js` | Login, generic failure messages, account lockout, session revocation, password rotation |
 | `employees.rbac.test.js` | The full permission matrix, including every *deny* path and token forgery |
 | `leave.test.js` | Working-day maths, holidays, balance & overlap rules, the approval chain |
+| `payroll.test.js` | Exact pay & tax figures, loss of pay (unpaid leave, half days, month-straddling leave, mid-month joiners), the four-eyes rule, locked months, payslip privacy, CSV injection |
 | `security.test.js` | Regex escaping, ID collisions under concurrency, security headers, rate limiting |
 | `config.test.js` | The production configuration guards |
 | `health.test.js` | App boot, health check, and the error-response contract |

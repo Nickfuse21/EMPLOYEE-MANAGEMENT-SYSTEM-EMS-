@@ -210,3 +210,57 @@ export interface PolicyAnswer {
   matchedTerms?: string[];
   citations: PolicyCitation[];
 }
+
+// --- Payroll ---------------------------------------------------------------
+
+export type PayrollStatus = 'draft' | 'finalized';
+
+export interface PayrollTotals {
+  gross: number;
+  lop: number;
+  retirement: number;
+  tax: number;
+  deductions: number;
+  net: number;
+}
+
+export interface PersonRef {
+  _id: string;
+  name: string;
+  employeeId: string;
+}
+
+export interface PayrollRun {
+  _id: string;
+  period: string; // "2026-08"
+  status: PayrollStatus;
+  currency: string;
+  workingDays: number;
+  headcount: number;
+  totals: PayrollTotals;
+  skipped: { employee: string; name: string; employeeId: string; reason: string }[];
+  preparedBy: PersonRef | string;
+  preparedAt: string;
+  finalizedBy?: PersonRef | string | null;
+  finalizedAt?: string | null;
+}
+
+export interface Payslip {
+  _id: string;
+  run: string;
+  period: string;
+  finalized: boolean;
+  employee: string;
+  snapshot: { name: string; employeeId: string; email: string; department: string; designation: string };
+  currency: string;
+  annualSalary: number;
+  workingDays: number;
+  paidDays: number;
+  lopDays: number;
+  lopBreakdown: { unpaidLeave: number; beforeJoining: number };
+  earnings: { basic: number; housing: number; special: number; gross: number };
+  monthlyGross: number;
+  lopAmount: number;
+  deductions: { retirement: number; tax: number; total: number };
+  netPay: number;
+}

@@ -152,7 +152,7 @@ handler that returns a consistent JSON shape.
 
 ## 9b. Extended modules (per-role features)
 
-On top of the core CRUD, the app has five modules that give each role something
+On top of the core CRUD, the app has six modules that give each role something
 distinct to do. All of them are plain Node + Mongo with no external services, so
 every result is traceable to the data it came from.
 
@@ -181,6 +181,22 @@ a 0–100 score from named factors: pay vs. the department median, leave
 utilisation, unpaid leave, open tickets, and tenure. Every point carries a
 human-readable reason shown in the UI, so it's always clear why someone is
 flagged — there is no black box.
+
+### Payroll (HR / Super Admin → everyone)
+`payrollService.js` turns an annual salary into a month's payslip. It reuses the
+leave engine's working-day calendar, so "a day" means the same thing to leave and
+to pay: approved **unpaid** leave inside the month and the working days before a
+mid-month joiner's start are loss of pay, and the rest of the month is paid pro
+rata. The arithmetic is a pure function (`calculatePay`) working in whole cents,
+which is why run totals always reconcile exactly with the payslips.
+
+A run is a `draft` until a **second person** finalises it — the preparer gets a
+403 (the four-eyes control every real payroll uses). Finalising is a conditional
+update (`status: 'draft'` in the filter), so two clicks at once cannot both win.
+Payslips copy the employee's name, department and salary at the time, so a later
+raise never rewrites last month's payslip, and employees can only ever see their
+own *finalised* payslips. The CSV export escapes formula-like cells against CSV
+injection.
 
 ### Policy Assistant (everyone)
 Ask the handbook a question and get an answer grounded in real policy text, with

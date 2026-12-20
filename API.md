@@ -433,6 +433,87 @@ reveal that it exists).
 
 ---
 
+## Payroll
+
+Salaries on employee records are **annual**. A run covers one calendar month and
+is either a `draft` (can be recomputed or discarded) or `finalized` (locked; its
+payslips become visible to employees). The salary structure, retirement rate and
+tax brackets live in `backend/src/config/payroll.js`, and every run stores a copy
+of the policy it was computed with.
+
+How one payslip is worked out:
+
+1. **Working days** = the month's weekdays minus public holidays (same calendar
+   as the leave engine).
+2. **Loss-of-pay days** = approved `unpaid` leave inside the month (a half day
+   counts 0.5; leave straddling two months is split between them) + working days
+   before a mid-month joiner's first day.
+3. **Gross** = annual ÷ 12 × paid days ÷ working days, split into basic (50%),
+   housing (20%) and a special allowance (the rest).
+4. **Deductions** = retirement (5% of basic, pre-tax) + income tax on the
+   annualised taxable pay, spread over 12 months.
+
+All arithmetic is in whole cents, so a run's totals equal the sum of its payslips.
+
+### POST `/payroll/runs` 🔒 · Super Admin, HR
+Prepare the draft for a month, or recompute it if a draft already exists
+(`201` on create, `200` on recompute). Body: `{ "period": "2026-08" }`.
+Future months are refused (`422`); a finalised month is refused (`409`).
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "…", "period": "2026-08", "status": "draft", "currency": "USD",
+    "workingDays": 21, "headcount": 5,
+    "totals": { "gross": 57666.66, "lop": 0, "retirement": 1441.66, "tax": 10467.91, "deductions": 11909.57, "net": 45757.09 },
+    "skipped": [ { "name": "Sara Ali", "employeeId": "EMP-0005", "reason": "Inactive" } ],
+    "preparedBy": { "name": "Priya Sharma", "employeeId": "EMP-0002" }
+  }
+}
+```
+
+### GET `/payroll/runs` 🔒 · Super Admin, HR
+Every run, newest month first (without payslips).
+
+### GET `/payroll/runs/:id` 🔒 · Super Admin, HR
+`{ run, payslips }` — the run and every payslip in it.
+
+### POST `/payroll/runs/:id/finalize` 🔒 · Super Admin, HR
+Lock the run and release its payslips. **Four-eyes rule:** the person who
+prepared (or last recomputed) the draft gets `403`; someone else has to finalise
+it. Finalising twice gives `409`.
+
+### DELETE `/payroll/runs/:id` 🔒 · Super Admin, HR
+Discard a draft and its payslips. A finalised run gives `409`.
+
+### GET `/payroll/runs/:id/export` 🔒 · Super Admin, HR
+The run as CSV (`payroll-2026-08.csv`, or `…-DRAFT.csv` for a draft). Cells that a
+spreadsheet would run as a formula (`=`, `+`, `-`, `@`) are prefixed with `'`.
+
+### GET `/payroll/payslips/mine` 🔒
+The caller's own **finalised** payslips, newest first. Drafts are never shown.
+
+### GET `/payroll/payslips/:id` 🔒
+One payslip. HR/Admin can open any; everyone else only their own finalised
+payslips — anything else is `404`, so the endpoint never reveals that it exists.
+```json
+{
+  "success": true,
+  "data": {
+    "period": "2026-05", "finalized": true,
+    "snapshot": { "name": "John Doe", "employeeId": "EMP-0004", "department": "Engineering" },
+    "annualSalary": 92000, "workingDays": 20, "paidDays": 18, "lopDays": 2,
+    "lopBreakdown": { "unpaidLeave": 2, "beforeJoining": 0 },
+    "earnings": { "basic": 3450, "housing": 1380, "special": 2070, "gross": 6900 },
+    "monthlyGross": 7666.67, "lopAmount": 766.67,
+    "deductions": { "retirement": 172.5, "tax": 828.83, "total": 1001.33 },
+    "netPay": 5898.67
+  }
+}
+```
+
+---
+
 ## Health
 
 ### GET `/health`

@@ -19,6 +19,8 @@ import type {
   AttritionReport,
   PolicySummary,
   PolicyAnswer,
+  PayrollRun,
+  Payslip,
 } from '../types';
 
 export const auditApi = {
@@ -119,6 +121,43 @@ export const policyApi = {
   },
   ask: async (question: string): Promise<PolicyAnswer> => {
     const { data } = await api.post('/policies/ask', { question });
+    return data.data;
+  },
+};
+
+export const payrollApi = {
+  runs: async (): Promise<PayrollRun[]> => {
+    const { data } = await api.get('/payroll/runs');
+    return data.data;
+  },
+  run: async (id: string): Promise<{ run: PayrollRun; payslips: Payslip[] }> => {
+    const { data } = await api.get(`/payroll/runs/${id}`);
+    return data.data;
+  },
+  /** Prepares a draft for the month, or recomputes it if a draft already exists. */
+  prepare: async (period: string): Promise<PayrollRun> => {
+    const { data } = await api.post('/payroll/runs', { period });
+    return data.data;
+  },
+  finalize: async (id: string): Promise<PayrollRun> => {
+    const { data } = await api.post(`/payroll/runs/${id}/finalize`);
+    return data.data;
+  },
+  discard: async (id: string): Promise<void> => {
+    await api.delete(`/payroll/runs/${id}`);
+  },
+  /** Downloads the run as CSV (goes through the API client so auth is attached). */
+  exportCsv: async (run: PayrollRun): Promise<void> => {
+    const { data } = await api.get(`/payroll/runs/${run._id}/export`, { responseType: 'blob' });
+    const url = URL.createObjectURL(data as Blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `payroll-${run.period}${run.status === 'draft' ? '-DRAFT' : ''}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  },
+  myPayslips: async (): Promise<Payslip[]> => {
+    const { data } = await api.get('/payroll/payslips/mine');
     return data.data;
   },
 };

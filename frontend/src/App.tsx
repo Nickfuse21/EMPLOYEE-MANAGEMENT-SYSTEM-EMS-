@@ -3,8 +3,8 @@
  *
  * Public:   /login
  * Private:  everything inside <ProtectedRoute> (requires authentication).
- * Role-gated: /dashboard, /employees, /employees/new, /employees/:id/edit are
- *             wrapped in <RoleRoute> so only Super Admin & HR reach them.
+ * Role-gated: /dashboard, /employees, /employees/new, /employees/:id/edit,
+ *             /attrition and /payroll are wrapped in <RoleRoute> so only Super Admin & HR reach them.
  */
 import { Routes, Route } from 'react-router-dom';
 import { ProtectedRoute, RoleRoute } from './components/ProtectedRoute';
@@ -24,6 +24,8 @@ import TicketsPage from './pages/TicketsPage';
 import AttritionPage from './pages/AttritionPage';
 import PolicyAssistantPage from './pages/PolicyAssistantPage';
 import AuditLogPage from './pages/AuditLogPage';
+import PayrollPage from './pages/PayrollPage';
+import PayslipsPage from './pages/PayslipsPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 export default function App() {
@@ -42,6 +44,7 @@ export default function App() {
             <Route path="/employees/new" element={<EmployeeFormPage />} />
             <Route path="/employees/:id/edit" element={<EmployeeFormPage />} />
             <Route path="/attrition" element={<AttritionPage />} />
+            <Route path="/payroll" element={<PayrollPage />} />
           </Route>
 
           {/* Super-Admin-only routes. */}
@@ -56,6 +59,7 @@ export default function App() {
           <Route path="/leave" element={<LeavePage />} />
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/policies" element={<PolicyAssistantPage />} />
+          <Route path="/payslips" element={<PayslipsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
 
           {/* Default landing depends on the user's role. */}
