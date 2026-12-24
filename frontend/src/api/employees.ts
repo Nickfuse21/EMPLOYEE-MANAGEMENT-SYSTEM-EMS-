@@ -1,5 +1,6 @@
 /** Employee, organisation, and dashboard API calls. */
 import api from './client';
+import { saveFile } from '../lib/files';
 import type {
   Employee,
   EmployeeQuery,
@@ -7,6 +8,9 @@ import type {
   OrgNode,
   DashboardStats,
   MyTeam,
+  ImportDateFormat,
+  ImportPreview,
+  ImportedEmployee,
 } from '../types';
 
 export interface EmployeeListResult {
@@ -52,6 +56,23 @@ export const employeeApi = {
   assignManager: async (id: string, reportingManager: string | null): Promise<Employee> => {
     const { data } = await api.patch(`/employees/${id}/manager`, { reportingManager });
     return data.data;
+  },
+
+  /** Checks a CSV file and returns every row with its problems. Writes nothing. */
+  previewImport: async (csv: string, dateFormat: ImportDateFormat): Promise<ImportPreview> => {
+    const { data } = await api.post('/employees/import/preview', { csv, dateFormat });
+    return data.data;
+  },
+
+  /** Creates everyone in the file, or nobody. Temporary passwords come back only once. */
+  runImport: async (csv: string, dateFormat: ImportDateFormat): Promise<ImportedEmployee[]> => {
+    const { data } = await api.post('/employees/import', { csv, dateFormat });
+    return data.data;
+  },
+
+  downloadImportTemplate: async (): Promise<void> => {
+    const { data } = await api.get('/employees/import/template', { responseType: 'blob' });
+    saveFile(data as Blob, 'employees-template.csv');
   },
 };
 

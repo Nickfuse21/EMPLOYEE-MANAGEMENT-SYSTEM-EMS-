@@ -155,6 +155,55 @@ Create an employee. HR cannot create a Super Admin.
 ```
 → `201` with the created employee.
 
+### GET `/employees/import/template` 🔒 · Super Admin, HR
+A CSV file with the accepted column names and two example rows.
+
+### POST `/employees/import/preview` 🔒 · Super Admin, HR
+Checks a CSV file and writes nothing. Rows follow the same rules as
+`POST /employees`.
+
+**Body**
+```json
+{ "csv": "Name,Email,Manager\nAsha Verma,asha@example.com,EMP-0001", "dateFormat": "dmy" }
+```
+
+- Columns: `Name` and `Email` are required. `Phone`, `Department`,
+  `Designation`, `Annual salary`, `Joining date`, `Role`, `Status` and `Manager`
+  are optional. Common variants such as `Job title` or `Start date` are
+  recognised, and any other column is listed in `ignoredColumns`.
+- The separator may be a comma, a semicolon or a tab. At most 200 rows.
+- `Manager` is an email or an employee ID, of an existing employee or of
+  someone else in the file.
+- `dateFormat` is `ymd` (default), `dmy` or `mdy`. ISO dates always work; a date
+  such as `03/04/2026` is an error unless `dmy` or `mdy` is given.
+
+**200**
+```json
+{
+  "success": true,
+  "data": {
+    "total": 1, "invalid": 1, "ignoredColumns": [],
+    "rows": [
+      { "line": 2, "values": { "name": "Asha Verma", "email": "asha@example.com" },
+        "errors": ["Email already belongs to an employee (EMP-0007)"] }
+    ]
+  }
+}
+```
+
+**400** — the file as a whole cannot be read, for example a required column is
+missing or a quote is never closed.
+
+### POST `/employees/import` 🔒 · Super Admin, HR
+Same body. Checks the file again, then creates everyone in it or no one.
+
+**201** — `data` lists `employeeId`, `name`, `email` and `temporaryPassword` per
+person. The passwords are returned only here; the server keeps only their
+hashes. Hashing takes most of the time: allow about 15 seconds for 200 people.
+
+**422** — at least one row has an error; `details` maps `"line 3"` to its
+problems. **409** — one of the addresses was taken while the import was running.
+
 ### GET `/employees/:id` 🔒
 Fetch one employee. Employees may only fetch their own record.
 

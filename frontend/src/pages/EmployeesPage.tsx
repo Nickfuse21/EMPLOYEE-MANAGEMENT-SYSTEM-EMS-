@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, Plus, Eye, Pencil, Trash2, ArrowUpDown, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Trash2, Upload, ArrowUpDown, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { employeeApi } from '../api/employees';
 import type { Employee, EmployeeQuery, ManagerRef, Pagination } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -106,10 +106,16 @@ export default function EmployeesPage() {
             {pagination ? `${pagination.total} people` : 'Manage your team'}
           </p>
         </div>
-        <Link to="/employees/new" className="btn-primary">
-          <Plus size={18} />
-          Add Employee
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/employees/import" className="btn-secondary">
+            <Upload size={16} />
+            Import CSV
+          </Link>
+          <Link to="/employees/new" className="btn-primary">
+            <Plus size={18} />
+            Add Employee
+          </Link>
+        </div>
       </div>
 
       {/* Filter bar. */}

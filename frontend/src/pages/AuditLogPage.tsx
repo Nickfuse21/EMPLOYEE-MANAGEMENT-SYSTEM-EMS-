@@ -24,6 +24,7 @@ const ACTION_META: Record<string, { icon: LucideIcon; tone: 'green' | 'red' | 'a
   'auth.login': { icon: LogIn, tone: 'green', label: 'Login' },
   'auth.login_failed': { icon: ShieldAlert, tone: 'red', label: 'Failed login' },
   'employee.created': { icon: UserPlus, tone: 'indigo', label: 'Employee created' },
+  'employee.imported': { icon: UserPlus, tone: 'indigo', label: 'Employees imported' },
   'employee.updated': { icon: UserCog, tone: 'slate', label: 'Employee updated' },
   'employee.deleted': { icon: Trash2, tone: 'red', label: 'Employee deleted' },
   'employee.salary_changed': { icon: DollarSign, tone: 'amber', label: 'Salary changed' },

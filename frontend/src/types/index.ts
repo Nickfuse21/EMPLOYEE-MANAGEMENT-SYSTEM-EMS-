@@ -211,6 +211,33 @@ export interface PolicyAnswer {
   citations: PolicyCitation[];
 }
 
+// --- Bulk employee import --------------------------------------------------
+
+/** Order of day, month and year in the file's dates (ISO is always accepted). */
+export type ImportDateFormat = 'ymd' | 'dmy' | 'mdy';
+
+export interface ImportRow {
+  line: number;
+  values: Partial<Pick<Employee, 'name' | 'email' | 'department' | 'designation' | 'salary' | 'joiningDate' | 'role'>> & {
+    manager?: string;
+  };
+  errors: string[];
+}
+
+export interface ImportPreview {
+  rows: ImportRow[];
+  total: number;
+  invalid: number;
+  ignoredColumns: string[];
+}
+
+export interface ImportedEmployee {
+  employeeId: string;
+  name: string;
+  email: string;
+  temporaryPassword: string;
+}
+
 // --- Payroll ---------------------------------------------------------------
 
 export type PayrollStatus = 'draft' | 'finalized';

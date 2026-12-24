@@ -4,6 +4,7 @@
  * employee/org/dashboard calls in `employees.ts`.
  */
 import api from './client';
+import { saveFile } from '../lib/files';
 import type {
   AuditLog,
   LeaveRequest,
@@ -149,12 +150,7 @@ export const payrollApi = {
   /** Downloads the run as CSV (goes through the API client so auth is attached). */
   exportCsv: async (run: PayrollRun): Promise<void> => {
     const { data } = await api.get(`/payroll/runs/${run._id}/export`, { responseType: 'blob' });
-    const url = URL.createObjectURL(data as Blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `payroll-${run.period}${run.status === 'draft' ? '-DRAFT' : ''}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveFile(data as Blob, `payroll-${run.period}${run.status === 'draft' ? '-DRAFT' : ''}.csv`);
   },
   myPayslips: async (): Promise<Payslip[]> => {
     const { data } = await api.get('/payroll/payslips/mine');

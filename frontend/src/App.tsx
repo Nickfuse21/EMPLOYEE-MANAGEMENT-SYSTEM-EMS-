@@ -3,8 +3,8 @@
  *
  * Public:   /login
  * Private:  everything inside <ProtectedRoute> (requires authentication).
- * Role-gated: /dashboard, /employees, /employees/new, /employees/:id/edit,
- *             /attrition and /payroll are wrapped in <RoleRoute> so only Super Admin & HR reach them.
+ * Role-gated: /dashboard, /employees, /employees/new, /employees/import,
+ *             /employees/:id/edit, /attrition and /payroll are wrapped in <RoleRoute> so only Super Admin & HR reach them.
  */
 import { Routes, Route } from 'react-router-dom';
 import { ProtectedRoute, RoleRoute } from './components/ProtectedRoute';
@@ -15,6 +15,7 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import EmployeesPage from './pages/EmployeesPage';
 import EmployeeFormPage from './pages/EmployeeFormPage';
+import EmployeeImportPage from './pages/EmployeeImportPage';
 import EmployeeDetailPage from './pages/EmployeeDetailPage';
 import OrganizationPage from './pages/OrganizationPage';
 import ProfilePage from './pages/ProfilePage';
@@ -42,6 +43,7 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/employees" element={<EmployeesPage />} />
             <Route path="/employees/new" element={<EmployeeFormPage />} />
+            <Route path="/employees/import" element={<EmployeeImportPage />} />
             <Route path="/employees/:id/edit" element={<EmployeeFormPage />} />
             <Route path="/attrition" element={<AttritionPage />} />
             <Route path="/payroll" element={<PayrollPage />} />

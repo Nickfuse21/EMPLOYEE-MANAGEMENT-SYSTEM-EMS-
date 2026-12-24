@@ -127,3 +127,15 @@ export const assignManagerRules = [
     .custom((value) => value === null || /^[a-f\d]{24}$/i.test(value))
     .withMessage('Reporting manager must be a valid employee id or null'),
 ];
+
+/** Order in which day, month and year appear in an imported file's dates. */
+export const DATE_FORMATS = ['ymd', 'dmy', 'mdy'];
+
+/** POST /api/employees/import and /import/preview */
+export const importEmployeesRules = [
+  body('csv').isString().withMessage('Attach a CSV file').notEmpty().withMessage('Attach a CSV file'),
+  body('dateFormat')
+    .optional()
+    .isIn(DATE_FORMATS)
+    .withMessage('Date format must be ymd, dmy or mdy'),
+];

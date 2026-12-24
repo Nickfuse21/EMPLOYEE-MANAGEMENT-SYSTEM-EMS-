@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = Object.freeze({
   PASSWORD_CHANGED: 'auth.password_changed',
   SESSIONS_REVOKED: 'auth.sessions_revoked',
   EMPLOYEE_CREATED: 'employee.created',
+  EMPLOYEES_IMPORTED: 'employee.imported',
   EMPLOYEE_UPDATED: 'employee.updated',
   EMPLOYEE_DELETED: 'employee.deleted',
   SALARY_CHANGED: 'employee.salary_changed',
