@@ -20,6 +20,7 @@ import { LeaveRequest } from '../models/LeaveRequest.js';
 import { toUtcMidnight } from '../models/Holiday.js';
 import { PAYROLL_POLICY } from '../config/payroll.js';
 import { countWorkingDays } from './leaveCalendarService.js';
+import { toCsv } from '../utils/csv.js';
 
 const toCents = (amount) => Math.round(Number(amount) * 100);
 const fromCents = (cents) => cents / 100;
@@ -222,21 +223,6 @@ export async function computePayroll(period, policy = PAYROLL_POLICY) {
   return { workingDays, payslips, skipped, totals };
 }
 
-/**
- * Escapes one CSV cell.
- *
- * Besides the usual quoting, a cell that starts with = + - @ (or a tab / CR) is
- * prefixed with an apostrophe. Spreadsheet apps execute such cells as formulas,
- * so an employee named `=HYPERLINK(...)` would otherwise run code on the
- * machine of whoever opens the payroll export ("CSV injection").
- */
-export function csvCell(value) {
-  let text = value === null || value === undefined ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text)) text = `'${text}`;
-  if (/[",\n\r]/.test(text)) text = `"${text.replace(/"/g, '""')}"`;
-  return text;
-}
-
 /** Payslips → CSV for the bank / accounting hand-off. */
 export function payslipsToCsv(payslips) {
   const header = [
@@ -252,5 +238,5 @@ export function payslipsToCsv(payslips) {
     p.earnings.basic, p.earnings.housing, p.earnings.special, p.earnings.gross, p.lopAmount,
     p.deductions.retirement, p.deductions.tax, p.deductions.total, p.netPay, p.currency,
   ]);
-  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  return toCsv([header, ...rows]);
 }

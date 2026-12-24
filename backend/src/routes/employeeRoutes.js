@@ -13,6 +13,11 @@ import {
   updateEmployee,
   deleteEmployee,
 } from '../controllers/employeeController.js';
+import {
+  downloadTemplate,
+  previewImport,
+  importEmployees,
+} from '../controllers/employeeImportController.js';
 import { getReportees, assignManager } from '../controllers/organizationController.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
@@ -21,6 +26,7 @@ import {
   createEmployeeRules,
   updateEmployeeRules,
   assignManagerRules,
+  importEmployeesRules,
 } from '../validators/employeeValidators.js';
 import { ROLES } from '../utils/roles.js';
 
@@ -39,6 +45,24 @@ router.post(
   createEmployeeRules,
   validate,
   createEmployee,
+);
+
+// Bulk import from a CSV file: Super Admin + HR only. `/preview` checks the file
+// and writes nothing.
+router.get('/import/template', authorize(ROLES.SUPER_ADMIN, ROLES.HR_MANAGER), downloadTemplate);
+router.post(
+  '/import/preview',
+  authorize(ROLES.SUPER_ADMIN, ROLES.HR_MANAGER),
+  importEmployeesRules,
+  validate,
+  previewImport,
+);
+router.post(
+  '/import',
+  authorize(ROLES.SUPER_ADMIN, ROLES.HR_MANAGER),
+  importEmployeesRules,
+  validate,
+  importEmployees,
 );
 
 // Direct reports of an employee (Super Admin + HR).

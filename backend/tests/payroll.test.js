@@ -19,9 +19,9 @@ import { Employee } from '../src/models/Employee.js';
 import {
   annualTaxCents,
   calculatePay,
-  csvCell,
   periodBounds,
 } from '../src/services/payrollService.js';
+import { csvCell } from '../src/utils/csv.js';
 import { ROLES } from '../src/utils/roles.js';
 
 const PERIOD = '2026-08';

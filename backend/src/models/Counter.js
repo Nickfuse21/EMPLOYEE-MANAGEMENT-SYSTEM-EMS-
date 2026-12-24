@@ -40,6 +40,19 @@ export async function nextSequence(name, { session } = {}) {
 }
 
 /**
+ * Atomically reserves `count` consecutive numbers and returns the last one, so
+ * a bulk insert gets a contiguous block in a single round trip.
+ */
+export async function reserveSequence(name, count) {
+  const counter = await Counter.findByIdAndUpdate(
+    name,
+    { $inc: { seq: count } },
+    { new: true, upsert: true },
+  );
+  return counter.seq;
+}
+
+/**
  * Formats a reserved sequence number as a prefixed, zero-padded reference.
  * e.g. formatReference('EMP', 7) === 'EMP-0007'
  */

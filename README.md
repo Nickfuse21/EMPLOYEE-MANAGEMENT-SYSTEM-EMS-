@@ -69,10 +69,11 @@ a single `docker compose up`.
 | Area | What's implemented |
 |------|--------------------|
 | 🔐 **Authentication** | JWT + bcrypt, login / logout, http-only cookie, protected routes, **revocable sessions**, password policy, account lockout & rate limiting |
-| 🧪 **Tests & CI** | 147 API tests (vitest + supertest) against an in-memory MongoDB, run on every push by GitHub Actions |
+| 🧪 **Tests & CI** | 174 API tests (vitest + supertest) against an in-memory MongoDB, run on every push by GitHub Actions |
 | 👥 **Role-Based Access** | Three roles — Super Admin, HR Manager, Employee — enforced on **both** server and client |
 | 📊 **Dashboard** | Total / Active / Inactive counts, department totals, and charts by department & role |
 | 📝 **Employee CRUD** | Create, read, update, and soft-delete employees with a full field set |
+| 📥 **Bulk import** | Add up to 200 people from a CSV file. Every row is checked first and problems are listed by line; managers can be in the same file, in any order. The import creates everyone or no one, and gives each person a temporary password |
 | 🌳 **Org Hierarchy** | Assign reporting managers, nested reporting tree, direct reports, **circular-reporting prevention** |
 | 🔎 **Search / Filter / Sort** | Search by name or email; filter by department, role & status; sort by name, joining date or salary |
 | ✅ **Validation** | Server-side (express-validator + Mongoose) **and** client-side |
@@ -102,7 +103,7 @@ a single `docker compose up`.
 | Capability | 👑 Super Admin | 🧑‍💼 HR Manager | 👤 Employee |
 |------------|:-----------:|:----------:|:--------:|
 | View dashboard & employee list | ✅ | ✅ | ❌ |
-| Create / edit employees | ✅ | ✅ | ❌ |
+| Create / edit employees, import from CSV | ✅ | ✅ | ❌ |
 | Assign **Super Admin** role | ✅ | ❌ | ❌ |
 | Delete employee (soft) | ✅ | ❌ | ❌ |
 | Assign reporting manager | ✅ | ✅ | ❌ |
@@ -348,6 +349,9 @@ GET    /api/employees                 # search / filter / sort / paginate
 POST   /api/employees
 GET    /api/employees/:id
 PUT    /api/employees/:id
+GET    /api/employees/import/template # HR/Admin — CSV to fill in
+POST   /api/employees/import/preview  # HR/Admin — check a CSV, writes nothing
+POST   /api/employees/import          # HR/Admin — create everyone in it, or no one
 DELETE /api/employees/:id             # soft delete
 GET    /api/employees/:id/reportees
 PATCH  /api/employees/:id/manager
@@ -429,7 +433,7 @@ npm run test:watch    # watch mode
 npm run test:coverage # with coverage
 ```
 
-**147 tests** run against a real MongoDB started in-memory for the run
+**174 tests** run against a real MongoDB started in-memory for the run
 (`mongodb-memory-server`) — no mocked database, no manual setup, and each test
 file gets its own isolated database.
 
@@ -437,6 +441,7 @@ file gets its own isolated database.
 |-------|--------|
 | `auth.test.js` | Login, generic failure messages, account lockout, session revocation, password rotation |
 | `employees.rbac.test.js` | The full permission matrix, including every *deny* path and token forgery |
+| `employees.import.test.js` | CSV reading (quotes, `;` and tab files), ambiguous dates, errors by line, managers inside the file, all-or-nothing writes, permissions |
 | `leave.test.js` | Working-day maths, holidays, balance & overlap rules, the approval chain |
 | `payroll.test.js` | Exact pay & tax figures, loss of pay (unpaid leave, half days, month-straddling leave, mid-month joiners), the four-eyes rule, locked months, payslip privacy, CSV injection |
 | `security.test.js` | Regex escaping, ID collisions under concurrency, security headers, rate limiting |
