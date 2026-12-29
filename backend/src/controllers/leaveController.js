@@ -29,8 +29,14 @@ const EMPLOYEE_POPULATE = {
   select: 'name email employeeId department designation profileImage reportingManager',
 };
 const REVIEWER_POPULATE = { path: 'reviewedBy', select: 'name employeeId' };
+const CANCELLER_POPULATE = { path: 'cancelledBy', select: 'name employeeId' };
 const PENDING_WITH_POPULATE = { path: 'pendingWith', select: 'name employeeId designation' };
-const ALL_POPULATES = [EMPLOYEE_POPULATE, REVIEWER_POPULATE, PENDING_WITH_POPULATE];
+const ALL_POPULATES = [
+  EMPLOYEE_POPULATE,
+  REVIEWER_POPULATE,
+  CANCELLER_POPULATE,
+  PENDING_WITH_POPULATE,
+];
 
 /** HR and Super Admin can see and act on everyone's leave. */
 function isHr(user) {
@@ -209,14 +215,15 @@ export const decideLeave = asyncHandler(async (req, res) => {
     await assertSufficientBalance(request.employee, request.type, request.days, request.startDate);
   }
 
-  request.status = decision;
-  request.reviewedBy = req.user._id;
-  request.reviewNote = reviewNote;
-  request.reviewedAt = new Date();
   // `pendingWith` is deliberately left in place: it records who the request was
   // routed to, which is worth keeping after the fact. `status` is what marks it
   // as done — the approval queue filters on that.
-  await request.save();
+  const decided = await changeStatus(request, {
+    status: decision,
+    reviewedBy: req.user._id,
+    reviewNote,
+    reviewedAt: new Date(),
+  });
 
   const employee = await Employee.findById(request.employee).select('name');
   await recordAudit({
@@ -228,7 +235,7 @@ export const decideLeave = asyncHandler(async (req, res) => {
     ip: req.ip,
   });
 
-  const populated = await request.populate(ALL_POPULATES);
+  const populated = await decided.populate(ALL_POPULATES);
   res.json({ success: true, message: `Leave ${decision}`, data: populated });
 });
 
@@ -236,10 +243,12 @@ export const decideLeave = asyncHandler(async (req, res) => {
  * PATCH /api/leave/:id/cancel
  * An employee cancels their own request. Pending requests can always be pulled;
  * an already-approved one can be cancelled while it is still in the future,
- * which returns the days to their balance.
+ * which returns the days to their balance. HR can cancel anyone's, with a note the
+ * employee will see.
  */
 export const cancelLeave = asyncHandler(async (req, res) => {
   const { id } = req.params;
+  const { note = '' } = req.body ?? {};
 
   const request = await LeaveRequest.findById(id);
   if (!request) throw ApiError.notFound('Leave request not found');
@@ -258,14 +267,49 @@ export const cancelLeave = asyncHandler(async (req, res) => {
     );
   }
 
-  request.status = 'cancelled';
-  request.pendingWith = null;
-  await request.save();
+  // As in decideLeave, `pendingWith` stays: it is what keeps the request in the
+  // manager's list, so they can see that the person will be at work after all.
+  const cancelled = await changeStatus(request, {
+    status: 'cancelled',
+    cancelledBy: req.user._id,
+    cancelNote: note,
+    cancelledAt: new Date(),
+  });
+  const populated = await cancelled.populate(ALL_POPULATES);
 
-  res.json({ success: true, message: 'Leave request cancelled', data: request });
+  const whose = isOwner ? 'their' : `${populated.employee?.name ?? 'an employee'}'s`;
+  await recordAudit({
+    action: AUDIT_ACTIONS.LEAVE_CANCELLED,
+    actor: req.user,
+    target: populated.employee,
+    summary: `${req.user.name} cancelled ${whose} ${request.status} ${request.days}-day ${request.type} leave`,
+    metadata: { leaveId: request.id, type: request.type, days: request.days, was: request.status },
+    ip: req.ip,
+  });
+
+  res.json({ success: true, message: 'Leave request cancelled', data: populated });
 });
 
 // --- helpers ---------------------------------------------------------------
+
+/**
+ * Moves a request out of the status it was read with, or fails.
+ *
+ * The status is part of the query, so when a manager approves and the employee
+ * cancels at the same moment only the first one counts. Saving the document
+ * instead would let the second overwrite the first without anyone noticing.
+ */
+async function changeStatus(request, changes) {
+  const updated = await LeaveRequest.findOneAndUpdate(
+    { _id: request._id, status: request.status },
+    { $set: changes },
+    { new: true, runValidators: true },
+  );
+  if (!updated) {
+    throw ApiError.conflict('This request was changed a moment ago. Reload the page and try again.');
+  }
+  return updated;
+}
 
 /** Rejects ranges that are backwards or unparseable. */
 function assertValidRange(startDate, endDate) {

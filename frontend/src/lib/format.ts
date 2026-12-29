@@ -1,12 +1,27 @@
 /** Small formatting helpers used across the UI. */
 
-/** Formats an ISO date string as e.g. "17 Jul 2026". */
+/** Formats a moment in time as a date in the reader's time zone, e.g. "17 Jul 2026". */
 export function formatDate(value?: string): string {
   if (!value) return '—';
   return new Date(value).toLocaleDateString('en-GB', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+  });
+}
+
+/**
+ * Formats a calendar date (a leave day, a joining date) as "17 Jul 2026".
+ * These are stored as midnight UTC, so they are read in UTC: in the reader's own
+ * time zone anyone west of Greenwich would see the day before.
+ */
+export function formatDay(value?: string): string {
+  if (!value) return '—';
+  return new Date(value).toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
   });
 }
 

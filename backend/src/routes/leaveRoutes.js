@@ -19,6 +19,7 @@ import {
 import { authenticate } from '../middleware/authenticate.js';
 import { validate } from '../middleware/validate.js';
 import {
+  cancelLeaveRules,
   createLeaveRules,
   decideLeaveRules,
   previewLeaveRules,
@@ -32,7 +33,7 @@ router.get('/balance', getMyBalance);
 router.get('/', listLeave);
 router.post('/preview', previewLeaveRules, validate, previewLeave);
 router.post('/', createLeaveRules, validate, createLeave);
-router.patch('/:id/cancel', cancelLeave);
+router.patch('/:id/cancel', cancelLeaveRules, validate, cancelLeave);
 router.patch('/:id/decision', decideLeaveRules, validate, decideLeave);
 
 export default router;

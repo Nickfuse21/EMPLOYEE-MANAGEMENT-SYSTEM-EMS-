@@ -8,16 +8,26 @@
 import { describe, expect, it } from 'vitest';
 import { request, makeEmployee, makeActor, authHeader } from './helpers.js';
 import { Holiday, toUtcMidnight } from '../src/models/Holiday.js';
+import { AuditLog } from '../src/models/AuditLog.js';
 import { LeaveRequest } from '../src/models/LeaveRequest.js';
 import { countWorkingDays } from '../src/services/leaveCalendarService.js';
 import { ROLES } from '../src/utils/roles.js';
 
-/** 2026-08-03 is a Monday, which makes the weekday maths easy to read below. */
-const MONDAY = '2026-08-03';
-const FRIDAY = '2026-08-07';
-const SATURDAY = '2026-08-08';
-const SUNDAY = '2026-08-09';
-const NEXT_MONDAY = '2026-08-10';
+/**
+ * The first Monday in August of the current year. A balance is counted per
+ * calendar year, so fixed dates would stop counting on 1 January.
+ */
+const YEAR = new Date().getUTCFullYear();
+const FIRST_MONDAY = 1 + ((8 - new Date(Date.UTC(YEAR, 7, 1)).getUTCDay()) % 7);
+/** The date `offset` days after that Monday, as YYYY-MM-DD. */
+const day = (offset) =>
+  new Date(Date.UTC(YEAR, 7, FIRST_MONDAY + offset)).toISOString().slice(0, 10);
+
+const MONDAY = day(0);
+const FRIDAY = day(4);
+const SATURDAY = day(5);
+const SUNDAY = day(6);
+const NEXT_MONDAY = day(7);
 
 const apply = (header, body) => request.post('/api/leave').set(...header).send(body);
 
@@ -42,7 +52,7 @@ describe('countWorkingDays', () => {
   });
 
   it('excludes a public holiday', async () => {
-    await Holiday.create({ date: toUtcMidnight('2026-08-05'), name: 'Founders Day' });
+    await Holiday.create({ date: toUtcMidnight(day(2)), name: 'Founders Day' });
 
     const { days, breakdown } = await countWorkingDays(MONDAY, FRIDAY);
 
@@ -57,7 +67,7 @@ describe('countWorkingDays', () => {
 
 describe('POST /api/leave/preview', () => {
   it('explains which days were excluded and why', async () => {
-    await Holiday.create({ date: toUtcMidnight('2026-08-05'), name: 'Founders Day' });
+    await Holiday.create({ date: toUtcMidnight(day(2)), name: 'Founders Day' });
     const { header } = await makeActor(ROLES.EMPLOYEE);
 
     const res = await request
@@ -70,7 +80,7 @@ describe('POST /api/leave/preview', () => {
     expect(res.body.data.workingDays).toBe(5); // 6 weekdays − 1 holiday.
     expect(res.body.data.excluded).toEqual(
       expect.arrayContaining([
-        { date: '2026-08-05', reason: 'Founders Day' },
+        { date: day(2), reason: 'Founders Day' },
         { date: SATURDAY, reason: 'Weekend' },
         { date: SUNDAY, reason: 'Weekend' },
       ]),
@@ -162,7 +172,7 @@ describe('balance enforcement', () => {
     const res = await apply(header, {
       type: 'casual',
       startDate: MONDAY,
-      endDate: '2026-08-14',
+      endDate: day(11),
     });
 
     expect(res.status).toBe(422);
@@ -173,13 +183,13 @@ describe('balance enforcement', () => {
     const { header } = await makeActor(ROLES.EMPLOYEE);
 
     // 3 of 5 casual days, still awaiting a decision.
-    await apply(header, { type: 'casual', startDate: MONDAY, endDate: '2026-08-05' }).expect(201);
+    await apply(header, { type: 'casual', startDate: MONDAY, endDate: day(2) }).expect(201);
 
     // 3 more would total 6 — over the allowance even though neither is approved.
     const second = await apply(header, {
       type: 'casual',
-      startDate: '2026-08-17',
-      endDate: '2026-08-19',
+      startDate: day(14),
+      endDate: day(16),
     });
 
     expect(second.status).toBe(422);
@@ -191,7 +201,7 @@ describe('balance enforcement', () => {
     const res = await apply(header, {
       type: 'unpaid',
       startDate: MONDAY,
-      endDate: '2026-09-04',
+      endDate: day(32),
     });
 
     expect(res.status).toBe(201);
@@ -199,7 +209,7 @@ describe('balance enforcement', () => {
 
   it('reports allowance, used, pending and remaining', async () => {
     const { header } = await makeActor(ROLES.EMPLOYEE);
-    await apply(header, { type: 'casual', startDate: MONDAY, endDate: '2026-08-04' }).expect(201);
+    await apply(header, { type: 'casual', startDate: MONDAY, endDate: day(1) }).expect(201);
 
     const res = await request.get('/api/leave/balance').set(...header);
     const casual = res.body.data.find((b) => b.type === 'casual');
@@ -215,8 +225,8 @@ describe('overlap detection', () => {
 
     const overlapping = await apply(header, {
       type: 'annual',
-      startDate: '2026-08-05',
-      endDate: '2026-08-11',
+      startDate: day(2),
+      endDate: day(8),
     });
 
     expect(overlapping.status).toBe(409);
@@ -230,7 +240,7 @@ describe('overlap detection', () => {
     const adjacent = await apply(header, {
       type: 'annual',
       startDate: NEXT_MONDAY,
-      endDate: '2026-08-14',
+      endDate: day(11),
     });
 
     expect(adjacent.status).toBe(201);
@@ -253,15 +263,15 @@ describe('overlap detection', () => {
   });
 });
 
-describe('PATCH /api/leave/:id/decision', () => {
-  /** Sets up an employee reporting to a manager, with one pending request. */
-  async function pendingRequest() {
-    const manager = await makeEmployee();
-    const { user, header } = await makeActor(ROLES.EMPLOYEE, { reportingManager: manager._id });
-    const res = await apply(header, { type: 'annual', startDate: MONDAY, endDate: FRIDAY });
-    return { manager, employee: user, employeeHeader: header, leaveId: res.body.data.id };
-  }
+/** Sets up an employee reporting to a manager, with one pending request. */
+async function pendingRequest() {
+  const manager = await makeEmployee();
+  const { user, header } = await makeActor(ROLES.EMPLOYEE, { reportingManager: manager._id });
+  const res = await apply(header, { type: 'annual', startDate: MONDAY, endDate: FRIDAY });
+  return { manager, employee: user, employeeHeader: header, leaveId: res.body.data.id };
+}
 
+describe('PATCH /api/leave/:id/decision', () => {
   it('lets the assigned manager approve', async () => {
     const { manager, leaveId } = await pendingRequest();
 
@@ -375,6 +385,118 @@ describe('PATCH /api/leave/:id/decision', () => {
     const annual = balance.body.data.find((b) => b.type === 'annual');
 
     expect(annual).toMatchObject({ used: 0, pending: 0, remaining: 20 });
+  });
+});
+
+describe('PATCH /api/leave/:id/cancel', () => {
+  const cancel = (id, header, body = {}) =>
+    request.patch(`/api/leave/${id}/cancel`).set(...header).send(body);
+
+  /** An approved request; dates are set directly so they can lie in the past. */
+  async function leaveFor(employee, overrides = {}) {
+    return LeaveRequest.create({
+      employee: employee._id,
+      type: 'annual',
+      startDate: new Date(Date.UTC(YEAR + 1, 2, 1)),
+      endDate: new Date(Date.UTC(YEAR + 1, 2, 3)),
+      days: 3,
+      status: 'approved',
+      ...overrides,
+    });
+  }
+
+  it('returns the days of a pending request to the balance', async () => {
+    const { employeeHeader, leaveId } = await pendingRequest();
+
+    const res = await cancel(leaveId, employeeHeader).expect(200);
+
+    expect(res.body.data).toMatchObject({ status: 'cancelled' });
+    const balance = await request.get('/api/leave/balance').set(...employeeHeader);
+    expect(balance.body.data.find((b) => b.type === 'annual')).toMatchObject({
+      pending: 0,
+      remaining: 20,
+    });
+  });
+
+  it('keeps the cancelled request visible to the manager but out of the queue', async () => {
+    const { manager, employeeHeader, leaveId } = await pendingRequest();
+    await cancel(leaveId, employeeHeader).expect(200);
+
+    const list = (query) =>
+      request.get('/api/leave').set(...authHeader(manager)).query(query);
+
+    expect((await list({})).body.data.map((r) => r.status)).toEqual(['cancelled']);
+    expect((await list({ scope: 'inbox' })).body.data).toHaveLength(0);
+  });
+
+  it('lets an employee cancel approved leave that has not started', async () => {
+    const { user, header } = await makeActor(ROLES.EMPLOYEE);
+    const leave = await leaveFor(user);
+    await cancel(leave.id, header).expect(200);
+  });
+
+  it('leaves approved leave that has started to HR, with a note', async () => {
+    const { user, header } = await makeActor(ROLES.EMPLOYEE);
+    const { user: hr, header: hrHeader } = await makeActor(ROLES.HR_MANAGER);
+    const leave = await leaveFor(user, {
+      startDate: new Date(Date.UTC(YEAR - 1, 2, 1)),
+      endDate: new Date(Date.UTC(YEAR - 1, 2, 3)),
+    });
+
+    expect((await cancel(leave.id, header)).status).toBe(400);
+
+    const res = await cancel(leave.id, hrHeader, { note: 'Was at work that week' }).expect(200);
+    expect(res.body.data).toMatchObject({
+      cancelNote: 'Was at work that week',
+      cancelledBy: { name: hr.name },
+    });
+  });
+
+  it("forbids cancelling a colleague's request, even as their manager", async () => {
+    const { manager, leaveId } = await pendingRequest();
+    const { header } = await makeActor(ROLES.EMPLOYEE);
+
+    expect((await cancel(leaveId, header)).status).toBe(403);
+    expect((await cancel(leaveId, authHeader(manager))).status).toBe(403);
+  });
+
+  it('refuses a request that is already cancelled, and a note that is too long', async () => {
+    const { employeeHeader, leaveId } = await pendingRequest();
+
+    expect((await cancel(leaveId, employeeHeader, { note: 'x'.repeat(501) })).status).toBe(400);
+    await cancel(leaveId, employeeHeader).expect(200);
+    expect((await cancel(leaveId, employeeHeader)).status).toBe(400);
+  });
+
+  it('is written to the audit trail with the status it had', async () => {
+    const { user, header } = await makeActor(ROLES.EMPLOYEE);
+    const leave = await leaveFor(user);
+    await cancel(leave.id, header).expect(200);
+
+    const entry = await AuditLog.findOne({ action: 'leave.cancelled' }).lean();
+    expect(entry).toMatchObject({ targetName: user.name, metadata: { was: 'approved', days: 3 } });
+  });
+
+  it('lets only one of a simultaneous approval and cancellation through', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const { manager, employeeHeader, leaveId } = await pendingRequest();
+      const [approved, cancelled] = await Promise.all([
+        request
+          .patch(`/api/leave/${leaveId}/decision`)
+          .set(...authHeader(manager))
+          .send({ decision: 'approved' }),
+        cancel(leaveId, employeeHeader),
+      ]);
+
+      const { status } = await LeaveRequest.findById(leaveId).lean();
+      if (cancelled.status === 200) {
+        // Either the approval lost, or it came first and was then cancelled.
+        expect(status).toBe('cancelled');
+      } else {
+        expect(approved.status).toBe(200);
+        expect(status).toBe('approved');
+      }
+    }
   });
 });
 

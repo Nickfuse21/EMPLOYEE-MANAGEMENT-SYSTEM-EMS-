@@ -120,6 +120,9 @@ export interface LeaveRequest {
   reviewedBy?: { _id: string; name: string } | null;
   reviewNote?: string;
   reviewedAt?: string | null;
+  cancelledBy?: { _id: string; name: string } | null;
+  cancelNote?: string;
+  cancelledAt?: string | null;
   createdAt: string;
 }
 

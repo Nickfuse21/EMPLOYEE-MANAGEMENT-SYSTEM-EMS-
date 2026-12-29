@@ -50,6 +50,11 @@ const leaveRequestSchema = new Schema(
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'Employee', default: null },
     reviewNote: { type: String, trim: true, maxlength: 500, default: '' },
     reviewedAt: { type: Date, default: null },
+
+    // Who withdrew it — the employee, or HR on their behalf — and why.
+    cancelledBy: { type: Schema.Types.ObjectId, ref: 'Employee', default: null },
+    cancelNote: { type: String, trim: true, maxlength: 500, default: '' },
+    cancelledAt: { type: Date, default: null },
   },
   { timestamps: true, toJSON: { virtuals: true } },
 );
