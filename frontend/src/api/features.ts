@@ -66,8 +66,9 @@ export const leaveApi = {
     const { data } = await api.patch(`/leave/${id}/decision`, { decision, reviewNote });
     return data.data;
   },
-  cancel: async (id: string): Promise<void> => {
-    await api.patch(`/leave/${id}/cancel`);
+  cancel: async (id: string, note = ''): Promise<LeaveRequest> => {
+    const { data } = await api.patch(`/leave/${id}/cancel`, { note });
+    return data.data;
   },
 };
 

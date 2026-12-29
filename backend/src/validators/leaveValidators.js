@@ -36,6 +36,15 @@ export const decideLeaveRules = [
     .withMessage('Note is too long'),
 ];
 
+/** PATCH /api/leave/:id/cancel */
+export const cancelLeaveRules = [
+  body('note')
+    .optional({ values: 'falsy' })
+    .isString()
+    .isLength({ max: 500 })
+    .withMessage('Note is too long'),
+];
+
 /** POST /api/holidays */
 export const createHolidayRules = [
   body('date').isISO8601().withMessage('A valid date is required'),

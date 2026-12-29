@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ShieldCheck, LogIn, ShieldAlert, UserPlus, UserCog, Trash2,
-  DollarSign, KeyRound, CalendarCheck, Search, type LucideIcon,
+  DollarSign, KeyRound, CalendarCheck, CalendarX, Search, type LucideIcon,
 } from 'lucide-react';
 import { auditApi } from '../api/features';
 import type { AuditLog } from '../types';
@@ -31,6 +31,7 @@ const ACTION_META: Record<string, { icon: LucideIcon; tone: 'green' | 'red' | 'a
   'employee.role_changed': { icon: KeyRound, tone: 'amber', label: 'Role changed' },
   'employee.manager_changed': { icon: UserCog, tone: 'slate', label: 'Manager changed' },
   'leave.decision': { icon: CalendarCheck, tone: 'indigo', label: 'Leave decision' },
+  'leave.cancelled': { icon: CalendarX, tone: 'slate', label: 'Leave cancelled' },
   'payroll.prepared': { icon: DollarSign, tone: 'slate', label: 'Payroll prepared' },
   'payroll.finalized': { icon: DollarSign, tone: 'green', label: 'Payroll finalised' },
   'payroll.discarded': { icon: Trash2, tone: 'red', label: 'Payroll discarded' },

@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import { UserRoundPlus } from 'lucide-react';
 import type { Employee } from '../../types';
-import { formatDate } from '../../lib/format';
+import { formatDay } from '../../lib/format';
 import { Avatar } from '../ui/Avatar';
 
 export function RecentHires({ hires }: { hires: Employee[] }) {
@@ -25,7 +25,7 @@ export function RecentHires({ hires }: { hires: Employee[] }) {
                 </Link>
                 <p className="truncate text-xs text-slate-400">{h.designation || '—'} · {h.department || '—'}</p>
               </div>
-              <span className="shrink-0 text-xs tabular-nums text-slate-400">{formatDate(h.joiningDate)}</span>
+              <span className="shrink-0 text-xs tabular-nums text-slate-400">{formatDay(h.joiningDate)}</span>
             </li>
           ))}
         </ul>

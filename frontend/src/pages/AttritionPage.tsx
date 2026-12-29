@@ -10,7 +10,7 @@ import { motion } from 'framer-motion';
 import { TrendingDown, Info, ChevronDown } from 'lucide-react';
 import { analyticsApi } from '../api/features';
 import type { AttritionReport, AttritionRisk } from '../types';
-import { formatDate } from '../lib/format';
+import { formatDay } from '../lib/format';
 import { staggerContainer, staggerItem } from '../lib/motion';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
@@ -96,7 +96,7 @@ function RiskRow({ risk, open, onToggle }: { risk: AttritionRisk; open: boolean;
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold text-slate-800 dark:text-slate-100">{e.name}</p>
           <p className="truncate text-xs text-slate-400">
-            {e.designation || '—'} · {e.department || '—'} · joined {formatDate(e.joiningDate)}
+            {e.designation || '—'} · {e.department || '—'} · joined {formatDay(e.joiningDate)}
           </p>
         </div>
         {/* Score bar. */}

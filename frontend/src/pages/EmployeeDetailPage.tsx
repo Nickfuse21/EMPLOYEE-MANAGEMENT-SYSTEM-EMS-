@@ -16,7 +16,7 @@ import { employeeApi } from '../api/employees';
 import type { Employee, ManagerRef } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_LABELS } from '../lib/constants';
-import { formatCurrency, formatDate } from '../lib/format';
+import { formatCurrency, formatDay } from '../lib/format';
 import { staggerContainer, staggerItem } from '../lib/motion';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
@@ -53,7 +53,7 @@ export default function EmployeeDetailPage() {
     { label: 'Department', value: employee.department || '—', icon: Building2 },
     { label: 'Designation', value: employee.designation || '—', icon: BriefcaseBusiness },
     { label: 'Salary', value: formatCurrency(employee.salary), icon: Wallet },
-    { label: 'Joining date', value: formatDate(employee.joiningDate), icon: CalendarDays },
+    { label: 'Joining date', value: formatDay(employee.joiningDate), icon: CalendarDays },
     { label: 'Reporting manager', value: manager && typeof manager === 'object' ? manager.name : '—', icon: UserCog },
   ];
 

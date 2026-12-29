@@ -158,7 +158,8 @@ every result is traceable to the data it came from.
 
 ### Audit trail (Super Admin)
 An **append-only** `AuditLog` collection: every critical action (logins & failed
-logins, employee create/update/delete, salary or role changes, leave decisions)
+logins, employee create/update/delete, salary or role changes, leave decisions and
+cancellations)
 inserts one row via a small `auditService.recordAudit()` helper. It runs as a
 *side effect* after the real action succeeds, wrapped in a try/catch so a logging
 failure can never break the user's request. Nothing ever updates or deletes a

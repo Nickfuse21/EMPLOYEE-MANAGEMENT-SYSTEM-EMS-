@@ -14,7 +14,7 @@ import type { Employee, EmployeeQuery, ManagerRef, Pagination } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { useDebounce } from '../hooks/useDebounce';
 import { ROLE_LABELS, ROLE_OPTIONS, STATUS_OPTIONS } from '../lib/constants';
-import { formatDate } from '../lib/format';
+import { formatDay } from '../lib/format';
 import { staggerContainer, staggerItem } from '../lib/motion';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
@@ -223,7 +223,7 @@ export default function EmployeesPage() {
                       </Badge>
                     </td>
                     <td className="px-5 py-3 text-slate-600 dark:text-slate-300">{managerName(emp.reportingManager)}</td>
-                    <td className="px-5 py-3 tabular-nums text-slate-600 dark:text-slate-300">{formatDate(emp.joiningDate)}</td>
+                    <td className="px-5 py-3 tabular-nums text-slate-600 dark:text-slate-300">{formatDay(emp.joiningDate)}</td>
                     <td className="px-5 py-3">
                       <Badge tone={emp.status === 'active' ? 'green' : 'red'} dot>{emp.status}</Badge>
                     </td>

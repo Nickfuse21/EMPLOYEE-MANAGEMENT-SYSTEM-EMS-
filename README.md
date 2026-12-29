@@ -69,7 +69,7 @@ a single `docker compose up`.
 | Area | What's implemented |
 |------|--------------------|
 | 🔐 **Authentication** | JWT + bcrypt, login / logout, http-only cookie, protected routes, **revocable sessions**, password policy, account lockout & rate limiting |
-| 🧪 **Tests & CI** | 174 API tests (vitest + supertest) against an in-memory MongoDB, run on every push by GitHub Actions |
+| 🧪 **Tests & CI** | 182 API tests (vitest + supertest) against an in-memory MongoDB, run on every push by GitHub Actions |
 | 👥 **Role-Based Access** | Three roles — Super Admin, HR Manager, Employee — enforced on **both** server and client |
 | 📊 **Dashboard** | Total / Active / Inactive counts, department totals, and charts by department & role |
 | 📝 **Employee CRUD** | Create, read, update, and soft-delete employees with a full field set |
@@ -83,8 +83,8 @@ a single `docker compose up`.
 
 | Module | Role focus | What it does |
 |--------|-----------|--------------|
-| 🛡️ **Audit trail** | Super Admin | Append-only log of security-critical actions (logins & failed logins, employee / salary / role changes, leave decisions). Read-only and filterable. |
-| 🌴 **Leave management** | Everyone | Leave is charged in **working days** — weekends and a maintainable **public-holiday calendar** are excluded, and the form shows the cost before you submit. Requests route to the employee's **own reporting manager** (HR can step in), overlapping dates and over-drawn balances are rejected, and pending days count against the balance so leave cannot be double-spent. Balance is **derived** from the requests themselves, so it can never drift. |
+| 🛡️ **Audit trail** | Super Admin | Append-only log of security-critical actions (logins & failed logins, employee / salary / role changes, leave decisions and cancellations). Read-only and filterable. |
+| 🌴 **Leave management** | Everyone | Leave is charged in **working days** — weekends and a maintainable **public-holiday calendar** are excluded, and the form shows the cost before you submit. Requests route to the employee's **own reporting manager** (HR can step in), overlapping dates and over-drawn balances are rejected, and pending days count against the balance so leave cannot be double-spent. Balance is **derived** from the requests themselves, so it can never drift. A single day can be taken as a half day, people can withdraw a request (or approved leave that has not started), and a rejection carries a reason the employee can read. |
 | 🎫 **Helpdesk** | Employee ↔ HR | Employees raise IT / HR tickets with a comment thread; HR / Admin triage (assign, change status & priority). |
 | 📉 **Attrition risk** | HR / Super Admin | A **transparent, rule-based** flight-risk score (0–100) per employee — every contributing factor is shown. |
 | 💸 **Payroll** | HR / Super Admin → Everyone | Monthly payroll in a **draft → finalised** flow. Pay is charged in working days: approved **unpaid leave** and the days before a mid-month joiner's start become **loss of pay**. A run must be finalised by **someone other than the person who prepared it** (four-eyes rule), after which it is locked forever. Employees get itemised, printable **payslips**; HR exports a CSV for the bank. Money is computed in whole cents, so totals always reconcile to the cent. |
@@ -364,7 +364,8 @@ GET    /api/audit                     # Super Admin — audit trail
 GET    /api/leave                     # leave requests (own, or all for HR/Admin)
 GET    /api/leave/balance             # my leave balance
 POST   /api/leave                     # apply for leave
-PATCH  /api/leave/:id/decision        # HR/Admin — approve / reject
+PATCH  /api/leave/:id/decision        # assigned manager or HR/Admin — approve / reject
+PATCH  /api/leave/:id/cancel          # own request, or any for HR/Admin
 GET    /api/tickets                   # helpdesk tickets
 POST   /api/tickets                   # raise a ticket
 PATCH  /api/tickets/:id               # HR/Admin — triage
@@ -433,7 +434,7 @@ npm run test:watch    # watch mode
 npm run test:coverage # with coverage
 ```
 
-**174 tests** run against a real MongoDB started in-memory for the run
+**182 tests** run against a real MongoDB started in-memory for the run
 (`mongodb-memory-server`) — no mocked database, no manual setup, and each test
 file gets its own isolated database.
 
@@ -442,7 +443,7 @@ file gets its own isolated database.
 | `auth.test.js` | Login, generic failure messages, account lockout, session revocation, password rotation |
 | `employees.rbac.test.js` | The full permission matrix, including every *deny* path and token forgery |
 | `employees.import.test.js` | CSV reading (quotes, `;` and tab files), ambiguous dates, errors by line, managers inside the file, all-or-nothing writes, permissions |
-| `leave.test.js` | Working-day maths, holidays, balance & overlap rules, the approval chain |
+| `leave.test.js` | Working-day maths, holidays, balance & overlap rules, the approval chain, cancelling (who may, until when, and against an approval at the same moment) |
 | `payroll.test.js` | Exact pay & tax figures, loss of pay (unpaid leave, half days, month-straddling leave, mid-month joiners), the four-eyes rule, locked months, payslip privacy, CSV injection |
 | `security.test.js` | Regex escaping, ID collisions under concurrency, security headers, rate limiting |
 | `config.test.js` | The production configuration guards |

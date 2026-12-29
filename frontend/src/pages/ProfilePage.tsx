@@ -11,7 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { employeeApi } from '../api/employees';
 import type { ManagerRef } from '../types';
 import { ROLE_LABELS } from '../lib/constants';
-import { formatCurrency, formatDate } from '../lib/format';
+import { formatCurrency, formatDay } from '../lib/format';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 import { PageTransition } from '../components/ui/PageTransition';
@@ -117,7 +117,7 @@ export default function ProfilePage() {
               <Row label="Email" value={user.email} />
               <Row label="Department" value={user.department || '—'} />
               <Row label="Salary" value={formatCurrency(user.salary)} />
-              <Row label="Joining date" value={formatDate(user.joiningDate)} />
+              <Row label="Joining date" value={formatDay(user.joiningDate)} />
               <Row label="Reporting manager" value={manager && typeof manager === 'object' ? manager.name : '—'} />
             </dl>
             <p className="mt-4 text-xs text-slate-400">These fields are managed by HR / administrators.</p>

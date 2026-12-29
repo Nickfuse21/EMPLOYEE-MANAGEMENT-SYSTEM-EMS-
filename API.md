@@ -384,9 +384,16 @@ this one was submitted.
 - **400** — already decided.
 
 ### PATCH `/leave/:id/cancel` 🔒
-The owner (or HR) cancels a request. Pending requests can always be withdrawn; an
+The owner (or HR) cancels a request. Optional body: `{ "note": "" }`, shown to the
+employee together with who cancelled (`cancelledBy`, `cancelNote`, `cancelledAt`). Pending requests can always be withdrawn; an
 approved request can be cancelled while it is still in the future, which returns
 the days to the balance. Once approved leave has started, only HR can cancel it.
+Every cancellation is written to the audit trail.
+
+- **400** — already rejected or cancelled, or approved leave that has started.
+- **403** — someone else's request.
+- **409** — the request was decided or cancelled by someone else a moment earlier
+  (the same applies to `/decision`).
 
 ---
 
